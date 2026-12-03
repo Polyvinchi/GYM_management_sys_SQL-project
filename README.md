@@ -32,3 +32,11 @@
 - **قواعد الداتابيز:** ممنوع رفع ملفات `.bak` أو `.mdf`. أي تعديل في الجداول يتضاف ككود SQL في فولدر `Database/`.
 - **قواعد الكود:** ممنوع كتابة SQL Queries جوه الـ Form مباشرة، كل التعامل مع الداتابيز يكون جوه فولدر `DataAccess/`.
 - 
+### طريقة تصدير الداتابيز (متوافقة مع SQL Server 2019 والأحدث)
+لو عدّلت في الجداول وعايز تطلع ملف `.sql` يشتغل عند التيم كله:
+1. في **SSMS**، اعمل كليك يمين على الداتابيز -> **Tasks** -> **Generate Scripts**.
+2. اضغط **Next** واختار **Script entire database and all database objects** -> **Next**.
+3. اضغط على زرار **Advanced**، وعدّل الخيارين دول:
+   - **Script for Server Version** -> اختار `SQL Server 2019`
+   - **Types of data to script** -> اختار `Schema only` (أو `Schema and data` لو عايز تصدّر البيانات كمان).
+4. اضغط **OK**، اختار **Save to single file** واحفظه جوه فولدر `Database/` في المشروع.
