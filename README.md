@@ -4,17 +4,9 @@
 
 -------
 
-ProjectName/
-├── Database/
-│   ├── 01_schema.sql        (كود إنشاء الداتابيز والجداول والعلاقات)
-│   ├── 02_seed.sql          (بيانات تجريبية عشان الشاشات متبقاش فاضية)
-│   └── 03_procedures.sql    (لو هتستخدموا Stored Procedures أو Views)
-├── Docs/
-│   └── ERD.png              (صورة الـ ERD أو ملفات التحليل عشان تبقى قدام الكل)
-├── Src/
-│   └── YourProject.sln      (مشروع الـ Visual Studio ومتقسم جواه Forms, DAL, Models)
-├── .gitignore
-└── README.md
+
+<img width="677" height="269" alt="image" src="https://github.com/user-attachments/assets/e39a2264-41ad-454c-9150-7285c4719932" />
+
 ---
 
 ## 1. هيكل المشروع (Project Structure)
