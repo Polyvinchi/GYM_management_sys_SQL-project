@@ -1,6 +1,4 @@
-الصورتين تمام ومطابقين 100% لكود الـ SQL النهائي (الـ Conceptual ERD بستايل Chen والـ Relational Schema بستايل Elmasri & Navathe مقفولين من غير أي أخطاء أكاديمية).
-
-ده الـ **STA** المحدّث والمفصّل بشكل احترافي وبصري (جداول، مخططات معمارية، وحالة كل تسليمة)، جاهز تنسخه مباشرة في ملف `STA.md` أو `README.md` على GitHub أو Notion:
+STA.md` أو `README.md` على GitHub أو Notion:
 
 ```markdown
 # 🏋️ Gym Management System — Status, Technical Architecture & Action Plan (STA)
