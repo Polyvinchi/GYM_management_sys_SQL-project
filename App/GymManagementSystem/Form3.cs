@@ -39,24 +39,32 @@ namespace GymManagementSystem
 
         private void LoadDropdowns()
         {
-            // 1. تحميل الأعضاء
-            DataTable dtMembers = DbHelper.ExecuteQuery(
-                "SELECT MemberID, CONCAT('#', MemberID, ' - ', FullName) AS DisplayName FROM Member ORDER BY MemberID DESC");
-            cmbMember.DataSource = dtMembers;
-            cmbMember.DisplayMember = "DisplayName";
-            cmbMember.ValueMember = "MemberID";
+            try
+            {
+                // 1. تحميل الأعضاء
+                DataTable dtMembers = DbHelper.ExecuteQuery(
+                    "SELECT MemberID, CONCAT('#', MemberID, ' - ', FullName) AS DisplayName FROM Member ORDER BY MemberID DESC");
+                cmbMember.DataSource = dtMembers;
+                cmbMember.DisplayMember = "DisplayName";
+                cmbMember.ValueMember = "MemberID";
 
-            // 2. تحميل الباقات مع المدة والسعر
-            DataTable dtPlans = DbHelper.ExecuteQuery(@"
-                SELECT PlanID, PlanName, DurationMonths, Price,
-                       CONCAT(PlanName, ' (', DurationMonths, ' mo - ', Price, ' EGP)') AS PlanDisplay
-                FROM Membership_Plan
-                ORDER BY PlanID ASC");
-            cmbPlan.DataSource = dtPlans;
-            cmbPlan.DisplayMember = "PlanDisplay";
-            cmbPlan.ValueMember = "PlanID";
+                // 2. تحميل الباقات مع المدة والسعر
+                DataTable dtPlans = DbHelper.ExecuteQuery(@"
+                    SELECT PlanID, PlanName, DurationMonths, Price,
+                           CONCAT(PlanName, ' (', DurationMonths, ' mo - ', Price, ' EGP)') AS PlanDisplay
+                    FROM Membership_Plan
+                    ORDER BY PlanID ASC");
+                cmbPlan.DataSource = dtPlans;
+                cmbPlan.DisplayMember = "PlanDisplay";
+                cmbPlan.ValueMember = "PlanID";
 
-            UpdatePlanCalculations();
+                UpdatePlanCalculations();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading members or plans:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void UpdatePlanCalculations()
@@ -72,26 +80,34 @@ namespace GymManagementSystem
 
         private void LoadSubscriptions()
         {
-            string query = @"
-                SELECT TOP 150
-                    ms.MembershipID,
-                    m.FullName AS MemberName,
-                    p.PlanName,
-                    ms.StartDate,
-                    ms.EndDate,
-                    ms.PriceAtPurchase,
-                    ms.Status AS MembershipStatus,
-                    pay.Amount AS PaidAmount,
-                    pay.PaymentMethod,
-                    pay.PaymentStatus,
-                    pay.PaymentDate
-                FROM Membership ms
-                INNER JOIN Member m           ON ms.MemberID = m.MemberID
-                INNER JOIN Membership_Plan p  ON ms.PlanID   = p.PlanID
-                LEFT JOIN Payment pay         ON ms.MembershipID = pay.MembershipID
-                ORDER BY ms.MembershipID DESC";
+            try
+            {
+                string query = @"
+                    SELECT TOP 150
+                        ms.MembershipID,
+                        m.FullName AS MemberName,
+                        p.PlanName,
+                        ms.StartDate,
+                        ms.EndDate,
+                        ms.PriceAtPurchase,
+                        ms.Status AS MembershipStatus,
+                        pay.Amount AS PaidAmount,
+                        pay.PaymentMethod,
+                        pay.PaymentStatus,
+                        pay.PaymentDate
+                    FROM Membership ms
+                    INNER JOIN Member m           ON ms.MemberID = m.MemberID
+                    INNER JOIN Membership_Plan p  ON ms.PlanID   = p.PlanID
+                    LEFT JOIN Payment pay         ON ms.MembershipID = pay.MembershipID
+                    ORDER BY ms.MembershipID DESC";
 
-            dgvSubscriptions.DataSource = DbHelper.ExecuteQuery(query);
+                dgvSubscriptions.DataSource = DbHelper.ExecuteQuery(query);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading subscriptions:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void btnSubscribe_Click(object? sender, EventArgs e)
@@ -120,59 +136,67 @@ namespace GymManagementSystem
             string paymentMethod = cmbPaymentMethod.SelectedItem?.ToString() ?? "Cash";
             string paymentStatus = cmbPaymentStatus.SelectedItem?.ToString() ?? "Paid";
 
-            using (SqlConnection conn = DbHelper.GetConnection())
+            try
             {
-                conn.Open();
-                using (SqlTransaction tx = conn.BeginTransaction())
+                using (SqlConnection conn = DbHelper.GetConnection())
                 {
-                    try
+                    conn.Open();
+                    using (SqlTransaction tx = conn.BeginTransaction())
                     {
-                        // 1. تسجيل الاشتراك وجلب الـ MembershipID الجديد بـ SCOPE_IDENTITY()
-                        string insertMembershipSql = @"
-                            INSERT INTO Membership (PlanID, MemberID, StartDate, EndDate, PriceAtPurchase, Status)
-                            VALUES (@PlanID, @MemberID, @StartDate, @EndDate, @PriceAtPurchase, N'Active');
-                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
-
-                        int newMembershipId;
-                        using (SqlCommand cmdMembership = new SqlCommand(insertMembershipSql, conn, tx))
+                        try
                         {
-                            cmdMembership.Parameters.AddWithValue("@PlanID", planId);
-                            cmdMembership.Parameters.AddWithValue("@MemberID", memberId);
-                            cmdMembership.Parameters.AddWithValue("@StartDate", dtpStartDate.Value.Date);
-                            cmdMembership.Parameters.AddWithValue("@EndDate", dtpEndDate.Value.Date);
-                            cmdMembership.Parameters.AddWithValue("@PriceAtPurchase", priceAtPurchase);
+                            // 1. تسجيل الاشتراك وجلب الـ MembershipID الجديد بـ SCOPE_IDENTITY()
+                            string insertMembershipSql = @"
+                                INSERT INTO Membership (PlanID, MemberID, StartDate, EndDate, PriceAtPurchase, Status)
+                                VALUES (@PlanID, @MemberID, @StartDate, @EndDate, @PriceAtPurchase, N'Active');
+                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-                            newMembershipId = Convert.ToInt32(cmdMembership.ExecuteScalar());
+                            int newMembershipId;
+                            using (SqlCommand cmdMembership = new SqlCommand(insertMembershipSql, conn, tx))
+                            {
+                                cmdMembership.Parameters.AddWithValue("@PlanID", planId);
+                                cmdMembership.Parameters.AddWithValue("@MemberID", memberId);
+                                cmdMembership.Parameters.AddWithValue("@StartDate", dtpStartDate.Value.Date);
+                                cmdMembership.Parameters.AddWithValue("@EndDate", dtpEndDate.Value.Date);
+                                cmdMembership.Parameters.AddWithValue("@PriceAtPurchase", priceAtPurchase);
+
+                                newMembershipId = Convert.ToInt32(cmdMembership.ExecuteScalar());
+                            }
+
+                            // 2. تسجيل الدفعة المالية المرتبطة بنفس الاشتراك
+                            string insertPaymentSql = @"
+                                INSERT INTO Payment (MembershipID, Amount, PaymentDate, PaymentMethod, PaymentStatus)
+                                VALUES (@MembershipID, @Amount, CAST(GETDATE() AS DATE), @PaymentMethod, @PaymentStatus);";
+
+                            using (SqlCommand cmdPayment = new SqlCommand(insertPaymentSql, conn, tx))
+                            {
+                                cmdPayment.Parameters.AddWithValue("@MembershipID", newMembershipId);
+                                cmdPayment.Parameters.AddWithValue("@Amount", paidAmount);
+                                cmdPayment.Parameters.AddWithValue("@PaymentMethod", paymentMethod);
+                                cmdPayment.Parameters.AddWithValue("@PaymentStatus", paymentStatus);
+                                cmdPayment.ExecuteNonQuery();
+                            }
+
+                            tx.Commit();
+                            MessageBox.Show(
+                                $"Subscription #{newMembershipId} & Payment ({paidAmount:0.00} EGP) saved successfully!",
+                                "Transaction Committed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                            LoadSubscriptions();
                         }
-
-                        // 2. تسجيل الدفعة المالية المرتبطة بنفس الاشتراك
-                        string insertPaymentSql = @"
-                            INSERT INTO Payment (MembershipID, Amount, PaymentDate, PaymentMethod, PaymentStatus)
-                            VALUES (@MembershipID, @Amount, CAST(GETDATE() AS DATE), @PaymentMethod, @PaymentStatus);";
-
-                        using (SqlCommand cmdPayment = new SqlCommand(insertPaymentSql, conn, tx))
+                        catch (Exception ex)
                         {
-                            cmdPayment.Parameters.AddWithValue("@MembershipID", newMembershipId);
-                            cmdPayment.Parameters.AddWithValue("@Amount", paidAmount);
-                            cmdPayment.Parameters.AddWithValue("@PaymentMethod", paymentMethod);
-                            cmdPayment.Parameters.AddWithValue("@PaymentStatus", paymentStatus);
-                            cmdPayment.ExecuteNonQuery();
+                            tx.Rollback();
+                            MessageBox.Show("Transaction failed and was rolled back:\n" + ex.Message,
+                                "Transaction Rolled Back", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
-
-                        tx.Commit();
-                        MessageBox.Show(
-                            $"Subscription #{newMembershipId} & Payment ({paidAmount:0.00} EGP) saved successfully!",
-                            "Transaction Committed", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                        LoadSubscriptions();
-                    }
-                    catch (Exception ex)
-                    {
-                        tx.Rollback();
-                        MessageBox.Show("Transaction failed and was rolled back:\n" + ex.Message,
-                            "Transaction Rolled Back", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Database connection error:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

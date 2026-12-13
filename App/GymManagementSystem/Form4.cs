@@ -10,7 +10,6 @@ namespace GymManagementSystem
         {
             InitializeComponent();
 
-            this.Load += ReportsForm_Load;
             btnLoadReport.Click += (s, e) => RunSelectedReport();
             cmbReportType.SelectedIndexChanged += (s, e) => RunSelectedReport();
         }

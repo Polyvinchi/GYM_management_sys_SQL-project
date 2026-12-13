@@ -49,17 +49,25 @@ namespace GymManagementSystem
 
         private void LoadMembers(string search = "")
         {
-            string query = @"
-                SELECT MemberID, FullName, Gender, DateOfBirth, Phone, Email, JoinDate, Address
-                FROM Member
-                WHERE (@search = '' OR FullName LIKE @pattern OR Phone LIKE @pattern)
-                ORDER BY MemberID DESC";
+            try
+            {
+                string query = @"
+                    SELECT MemberID, FullName, Gender, DateOfBirth, Phone, Email, JoinDate, Address
+                    FROM Member
+                    WHERE (@search = '' OR FullName LIKE @pattern OR Phone LIKE @pattern)
+                    ORDER BY MemberID DESC";
 
-            DataTable dt = DbHelper.ExecuteQuery(query,
-                new SqlParameter("@search", search),
-                new SqlParameter("@pattern", $"%{search}%"));
+                DataTable dt = DbHelper.ExecuteQuery(query,
+                    new SqlParameter("@search", search),
+                    new SqlParameter("@pattern", $"%{search}%"));
 
-            dgvMembers.DataSource = dt;
+                dgvMembers.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading members:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void txtSearch_TextChanged(object? sender, EventArgs e)
@@ -76,7 +84,7 @@ namespace GymManagementSystem
             txtFullName.Text = row.Cells["FullName"].Value?.ToString() ?? "";
             cmbGender.SelectedItem = row.Cells["Gender"].Value?.ToString() ?? "Male";
 
-            if (row.Cells["DateOfBirth"].Value != DBNull.Value)
+            if (row.Cells["DateOfBirth"].Value != null && row.Cells["DateOfBirth"].Value != DBNull.Value)
                 dtpDob.Value = Convert.ToDateTime(row.Cells["DateOfBirth"].Value);
 
             txtPhone.Text = row.Cells["Phone"].Value?.ToString() ?? "";
@@ -128,6 +136,12 @@ namespace GymManagementSystem
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(txtFullName.Text))
+            {
+                MessageBox.Show("Full Name is required.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 string query = @"
@@ -173,43 +187,50 @@ namespace GymManagementSystem
 
             if (confirm != DialogResult.Yes) return;
 
-            using (SqlConnection conn = DbHelper.GetConnection())
+            try
             {
-                conn.Open();
-                using (SqlTransaction tx = conn.BeginTransaction())
+                using (SqlConnection conn = DbHelper.GetConnection())
                 {
-                    try
+                    conn.Open();
+                    using (SqlTransaction tx = conn.BeginTransaction())
                     {
-                        string[] deleteCommands =
+                        try
                         {
-                            "DELETE FROM Payment WHERE MembershipID IN (SELECT MembershipID FROM Membership WHERE MemberID = @Id)",
-                            "DELETE FROM Membership WHERE MemberID = @Id",
-                            "DELETE FROM Gym_Attendance WHERE MemberID = @Id",
-                            "DELETE FROM Member_Class WHERE MemberID = @Id",
-                            "DELETE FROM Member_Machine WHERE MemberID = @Id",
-                            "DELETE FROM Member WHERE MemberID = @Id"
-                        };
-
-                        foreach (string sql in deleteCommands)
-                        {
-                            using (SqlCommand cmd = new SqlCommand(sql, conn, tx))
+                            string[] deleteCommands =
                             {
-                                cmd.Parameters.AddWithValue("@Id", _selectedMemberId);
-                                cmd.ExecuteNonQuery();
-                            }
-                        }
+                                "DELETE FROM Payment WHERE MembershipID IN (SELECT MembershipID FROM Membership WHERE MemberID = @Id)",
+                                "DELETE FROM Membership WHERE MemberID = @Id",
+                                "DELETE FROM Gym_Attendance WHERE MemberID = @Id",
+                                "DELETE FROM Member_Class WHERE MemberID = @Id",
+                                "DELETE FROM Member_Machine WHERE MemberID = @Id",
+                                "DELETE FROM Member WHERE MemberID = @Id"
+                            };
 
-                        tx.Commit();
-                        MessageBox.Show("Member and related records deleted cleanly!", "Transaction Committed", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        ClearFields();
-                        LoadMembers(txtSearch.Text.Trim());
-                    }
-                    catch (Exception ex)
-                    {
-                        tx.Rollback();
-                        MessageBox.Show("Delete failed and was rolled back:\n" + ex.Message, "Transaction Rolled Back", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            foreach (string sql in deleteCommands)
+                            {
+                                using (SqlCommand cmd = new SqlCommand(sql, conn, tx))
+                                {
+                                    cmd.Parameters.AddWithValue("@Id", _selectedMemberId);
+                                    cmd.ExecuteNonQuery();
+                                }
+                            }
+
+                            tx.Commit();
+                            MessageBox.Show("Member and related records deleted cleanly!", "Transaction Committed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            ClearFields();
+                            LoadMembers(txtSearch.Text.Trim());
+                        }
+                        catch (Exception ex)
+                        {
+                            tx.Rollback();
+                            MessageBox.Show("Delete failed and was rolled back:\n" + ex.Message, "Transaction Rolled Back", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Database connection error:\n" + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -228,7 +249,5 @@ namespace GymManagementSystem
             txtEmail.Clear();
             txtAddress.Clear();
         }
-
-        private void panel4_Paint(object sender, PaintEventArgs e) { }
     }
 }

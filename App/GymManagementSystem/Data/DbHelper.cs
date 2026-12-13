@@ -49,7 +49,7 @@ namespace GymManagementSystem.Data
         }
 
         // 5. Connected Model: لإرجاع قيمة واحدة فقط (زي COUNT أو SCOPE_IDENTITY)
-        public static object ExecuteScalar(string query, params SqlParameter[] parameters)
+        public static object? ExecuteScalar(string query, params SqlParameter[] parameters)
         {
             using (SqlConnection conn = GetConnection())
             using (SqlCommand cmd = new SqlCommand(query, conn))

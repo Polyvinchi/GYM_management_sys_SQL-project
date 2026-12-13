@@ -12,7 +12,6 @@ namespace GymManagementSystem
         {
             InitializeComponent();
 
-            this.Load += HomeForm_Load;
             btnRefreshStats.Click += (s, e) => LoadDashboardStats();
         }
 
@@ -86,7 +85,6 @@ namespace GymManagementSystem
             }
         }
 
-        private void flowLayoutPanel1_Paint(object sender, PaintEventArgs e) { }
         private void label4_Click(object sender, EventArgs e) { }
     }
 }
