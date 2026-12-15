@@ -15,7 +15,7 @@ namespace GymManagementSystem
         {
             InitializeComponent();
 
-            // ربط الـ Events بالكود عشان متحتاجش تعدل في الـ Designer
+            // Wire UI events
             txtSearch.TextChanged += txtSearch_TextChanged;
             dgvMembers.CellClick += dgvMembers_CellClick;
             btnAdd.Click += btnAdd_Click;
@@ -26,7 +26,7 @@ namespace GymManagementSystem
 
         private void MemberForm_Load(object sender, EventArgs e)
         {
-            // تظبيط سريع لشوية خصائص كانت ناقصة في الديزاين
+            // Configure form controls
             this.Text = "Gym Management - Members";
             txtSearch.PlaceholderText = "Search by Name or Phone...";
             dgvMembers.RowHeadersVisible = false;
@@ -47,6 +47,7 @@ namespace GymManagementSystem
             LoadMembers();
         }
 
+        // Loads members with optional live search filter (parameterized to prevent SQL Injection)
         private void LoadMembers(string search = "")
         {
             try
@@ -75,6 +76,7 @@ namespace GymManagementSystem
             LoadMembers(txtSearch.Text.Trim());
         }
 
+        // Populate input fields when a row is selected in the grid
         private void dgvMembers_CellClick(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;
@@ -92,6 +94,7 @@ namespace GymManagementSystem
             txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? "";
         }
 
+        // Insert a new member (JoinDate defaults to today in SQL Server)
         private void btnAdd_Click(object? sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtFullName.Text))
@@ -118,6 +121,7 @@ namespace GymManagementSystem
                 ClearFields();
                 LoadMembers(txtSearch.Text.Trim());
             }
+            // Handle UNIQUE constraint violation on Email (SQL Server error 2627 / 2601)
             catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
             {
                 MessageBox.Show("This Email already exists. Please enter a unique email.", "Duplicate Email", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -128,6 +132,7 @@ namespace GymManagementSystem
             }
         }
 
+        // Update the currently selected member
         private void btnUpdate_Click(object? sender, EventArgs e)
         {
             if (_selectedMemberId == -1)
@@ -173,6 +178,7 @@ namespace GymManagementSystem
             }
         }
 
+        // Cascading delete inside a SqlTransaction (child FK tables first, then Member)
         private void btnDelete_Click(object? sender, EventArgs e)
         {
             if (_selectedMemberId == -1)
@@ -196,6 +202,7 @@ namespace GymManagementSystem
                     {
                         try
                         {
+                            // Delete order respects FK dependencies: Payment -> Membership -> child logs -> Member
                             string[] deleteCommands =
                             {
                                 "DELETE FROM Payment WHERE MembershipID IN (SELECT MembershipID FROM Membership WHERE MemberID = @Id)",

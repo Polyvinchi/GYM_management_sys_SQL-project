@@ -17,13 +17,14 @@ namespace GymManagementSystem
 
         private void HomeForm_Load(object? sender, EventArgs e)
         {
-            // تظبيط سريع عشان رقم الإيرادات الكبير ميتقصش جوه الكارت
+            // Adjust revenue label font so large totals fit inside the card
             label5.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             label5.Location = new Point(20, 82);
 
             LoadDashboardStats();
         }
 
+        // Loads live KPI cards using one shared connection and ExecuteScalar()
         private void LoadDashboardStats()
         {
             try
@@ -32,19 +33,19 @@ namespace GymManagementSystem
                 {
                     conn.Open();
 
-                    // 1. إجمالي الأعضاء
+                    // Total registered members
                     using (var cmd = new SqlCommand("SELECT COUNT(*) FROM Member", conn))
                     {
                         lblTotalMembers.Text = Convert.ToInt32(cmd.ExecuteScalar()).ToString("N0");
                     }
 
-                    // 2. الاشتراكات النشطة
+                    // Currently active subscriptions
                     using (var cmd = new SqlCommand("SELECT COUNT(*) FROM Membership WHERE Status = N'Active'", conn))
                     {
                         label2.Text = Convert.ToInt32(cmd.ExecuteScalar()).ToString("N0");
                     }
 
-                    // 3. إجمالي الإيرادات المدفوعة
+                    // Total paid revenue (ISNULL avoids DBNull if Payment table is empty)
                     using (var cmd = new SqlCommand("SELECT ISNULL(SUM(Amount), 0) FROM Payment WHERE PaymentStatus = N'Paid'", conn))
                     {
                         decimal totalRevenue = Convert.ToDecimal(cmd.ExecuteScalar());
@@ -59,6 +60,7 @@ namespace GymManagementSystem
             }
         }
 
+        // Open child screens as modal dialogs, then refresh KPI stats on close
         private void btnOpenMembers_Click(object sender, EventArgs e)
         {
             using (var membersForm = new MemberForm())

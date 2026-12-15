@@ -6,17 +6,17 @@ namespace GymManagementSystem.Data
 {
     public static class DbHelper
     {
-        // 1. جملة الاتصال بسيرفر SQL Server المحلي وقاعدة بيانات GYM
+        // Update Server name if your local SQL Server instance differs (e.g. .\SQLEXPRESS or .)
         private static readonly string ConnectionString =
             @"Server=.\SQLEXPRESS02;Database=GYM;Trusted_Connection=True;TrustServerCertificate=True;";
 
-        // 2. دالة بترجع SqlConnection جديد (مهمة جداً لما نستخدم SqlTransaction)
+        // Opens a fresh connection (used when running multiple commands or a SqlTransaction)
         public static SqlConnection GetConnection()
         {
             return new SqlConnection(ConnectionString);
         }
 
-        // 3. Disconnected Model: لتنفيذ SELECT وإرجاع DataTable لربطه بـ DataGridView
+        // Disconnected mode: fills a DataTable via SqlDataAdapter and closes the connection automatically
         public static DataTable ExecuteQuery(string query, params SqlParameter[] parameters)
         {
             using (SqlConnection conn = GetConnection())
@@ -28,13 +28,13 @@ namespace GymManagementSystem.Data
                 using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
                 {
                     DataTable dt = new DataTable();
-                    adapter.Fill(dt); // بيفتح الاتصال، يسحب البيانات للـ RAM، ويقفله أوتوماتيك
+                    adapter.Fill(dt);
                     return dt;
                 }
             }
         }
 
-        // 4. لتنفيذ INSERT / UPDATE / DELETE وإرجاع عدد الصفوف المتأثرة
+        // Connected mode: executes INSERT, UPDATE, or DELETE and returns affected row count
         public static int ExecuteNonQuery(string query, params SqlParameter[] parameters)
         {
             using (SqlConnection conn = GetConnection())
@@ -48,7 +48,7 @@ namespace GymManagementSystem.Data
             }
         }
 
-        // 5. Connected Model: لإرجاع قيمة واحدة فقط (زي COUNT أو SCOPE_IDENTITY)
+        // Connected mode: returns a single value (e.g. COUNT, SUM, or SCOPE_IDENTITY)
         public static object? ExecuteScalar(string query, params SqlParameter[] parameters)
         {
             using (SqlConnection conn = GetConnection())

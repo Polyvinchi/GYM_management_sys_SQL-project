@@ -23,7 +23,7 @@ namespace GymManagementSystem
             this.Text = "Gym Management - Subscriptions & Payments";
             dgvSubscriptions.RowHeadersVisible = false;
 
-            // تنظيف القيم الفاضية اللي كانت في cmbPaymentStatus في الديزاين
+            // Reset status items to match SQL CHECK constraint
             cmbPaymentStatus.Items.Clear();
             cmbPaymentStatus.Items.AddRange(new object[] { "Paid", "Partial", "Pending" });
             cmbPaymentStatus.SelectedIndex = 0;
@@ -41,14 +41,14 @@ namespace GymManagementSystem
         {
             try
             {
-                // 1. تحميل الأعضاء
+                // Load members list
                 DataTable dtMembers = DbHelper.ExecuteQuery(
                     "SELECT MemberID, CONCAT('#', MemberID, ' - ', FullName) AS DisplayName FROM Member ORDER BY MemberID DESC");
                 cmbMember.DataSource = dtMembers;
                 cmbMember.DisplayMember = "DisplayName";
                 cmbMember.ValueMember = "MemberID";
 
-                // 2. تحميل الباقات مع المدة والسعر
+                // Load membership plans
                 DataTable dtPlans = DbHelper.ExecuteQuery(@"
                     SELECT PlanID, PlanName, DurationMonths, Price,
                            CONCAT(PlanName, ' (', DurationMonths, ' mo - ', Price, ' EGP)') AS PlanDisplay
@@ -145,7 +145,7 @@ namespace GymManagementSystem
                     {
                         try
                         {
-                            // 1. تسجيل الاشتراك وجلب الـ MembershipID الجديد بـ SCOPE_IDENTITY()
+                            // Insert membership and capture generated MembershipID
                             string insertMembershipSql = @"
                                 INSERT INTO Membership (PlanID, MemberID, StartDate, EndDate, PriceAtPurchase, Status)
                                 VALUES (@PlanID, @MemberID, @StartDate, @EndDate, @PriceAtPurchase, N'Active');
@@ -163,7 +163,7 @@ namespace GymManagementSystem
                                 newMembershipId = Convert.ToInt32(cmdMembership.ExecuteScalar());
                             }
 
-                            // 2. تسجيل الدفعة المالية المرتبطة بنفس الاشتراك
+                            // Insert linked payment record
                             string insertPaymentSql = @"
                                 INSERT INTO Payment (MembershipID, Amount, PaymentDate, PaymentMethod, PaymentStatus)
                                 VALUES (@MembershipID, @Amount, CAST(GETDATE() AS DATE), @PaymentMethod, @PaymentStatus);";

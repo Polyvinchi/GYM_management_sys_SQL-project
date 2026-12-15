@@ -1,5 +1,10 @@
-bin/ 
-obj/ 
-.vs/ 
-*.user 
+bin/
+obj/
+.vs/
+*.user
 *.suo
+
+# Local Study Notes
+STUDY_AND_DEFENSE_GUIDE.md
+GYM_Interactive_Defense_Guide.html
+
